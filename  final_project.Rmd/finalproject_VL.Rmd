@@ -1,72 +1,47 @@
 ---
 title: "JOUR405 Final Project"
+author: "Vanessa Lim"
 output: html_document
-date: "2026-11-10"
-Name: "Vanessa Lim"
+date: "2026-12-14"
 ---
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE)
 ```
 
-
-
-#Potential Analyses
-
-#1.Statistics
-
-I plan to calculate summary statistics for attendance, including the mean, median and standard deviation. I would calculate these separately for Maryland home games following a win and home games following a loss. I would also find the number of games in each group and comparing these statistics would give me an initial idea of whether attendance is higher following wins or losses. 
-
-#2.Charts
-
-I could create a bar chart comparing average attendance following wins and losses. This would provide a visual representation of the difference between the two groups.
-
-I could also create a scatterplot comparing the number of days between games with attendance at the next home game. This would help me see whether there is a strong/weak/or no relationship between the two variables. I could use these charts to identify patterns before looking more closely at the statistics.
-
-#3.Correlation
-
-Correlation could be useful for examining the relationship between the number of days between games and attendance. Since both are numerical variables, I could calculate a correlation coefficient to determine whether there is a positive or negative relationship. This could help me investigate my second hypothesis.
-
-I do not think correlation would be as useful for comparing wins and losses because the previous game result is categoricaland not numerical.
-
-
-# Questions/ things I might need clarification on 
-
-I need clarification on how to best compare attendance after wins and losses, especially if there are different numbers of games in each group. I am also unsure how to account for the number of days between games and whether comparing averages or calculating correlation would be the most useful approach for my second hypothesis.(Is the second hypothesis even worth including or should I stick to one and just scrap the other?)
-
-
-
-
-
-#Research Question 
+# Research Question
 
 Does Maryland football attendance at regular-season home games vary depending on the outcome of the team's previous game?
 
-#Hypothesis
-#Hypothesis 1: 
-Maryland home games following a win will have higher attendance on average than home games following a loss.
-#Hypothesis 2: 
-The relationship between Maryland's previous game result and attendance at its next home game will vary depending on the number of days between games.
-#Data and Sources Links
+# Hypotheses
 
-My primary source is the cfbfastR-data GitHub repository, which contains annual CSV files with individual college football game records.(https://github.com/sportsdataverse/cfbfastR-data)
+Hypothesis 1:
+
+Maryland home games following a win will have higher attendance on average than home games following a loss.
+
+Hypothesis 2:
+
+Maryland home games following a bye week will have higher attendance than home games following a regular week of play.
+
+# Data and Sources
+
+My primary source is the cfbfastR-data GitHub repository, which contains annual CSV files with individual college football game records.
 
 CSV files: https://github.com/sportsdataverse/cfbfastR-data/tree/main/schedules/csv
 
-I plan to use the files from 2011 through 2025. They contain information such as game dates, teams, scores and attendance.
+I used the files from 2011 through 2025. They contain information such as game dates, teams, scores and attendance.
 
-I will also use the CollegeFootballData API documentation to get data that is Maryland specific (when I can figure out how to use API because that is what the site uses to retrieve data, but we haven't gone over that and I couldn't figure it out, so I'm just putting it aside for now and will try to figure it out later):
+I also looked at the CollegeFootballData API documentation to see if I could retrieve data specific to Maryland. However, I had trouble figuring out how to use the API, so I decided to use the CSV files from GitHub instead.
 
 https://api.collegefootballdata.com/api/docs/
 
-For an extra level to check that data, I plan to check it with the Maryland Football Record Book:
+For an extra level of checking the data, I also referred to the Maryland Football Record Book:
 
-https://s3.us-east-2.amazonaws.com/sidearm.nextgen.sites/umterps.com/documents/2026/3/10/Football_Record_Book_Thru_2025_021126_Final.pdf?utm_source=chatgpt.com 
+https://umterps.com/documents/2026/3/10/Football_Record_Book_Thru_2025_021126_Final.pdf
+
 # Loading the Data
 
-I will use read_csv() to import the annual CSV files directly from GitHub.
-
-
+I used `read_csv` to import the annual CSV files directly from GitHub. I included files from 2011 through 2025 so I could look at Maryland football games over multiple seasons.
 
 ```{r}
 library(tidyverse)
@@ -100,15 +75,11 @@ games_2023 <- read_csv("https://raw.githubusercontent.com/sportsdataverse/cfbfas
 games_2024 <- read_csv("https://raw.githubusercontent.com/sportsdataverse/cfbfastR-data/main/schedules/csv/cfb_schedules_2024.csv")
 
 games_2025 <- read_csv("https://raw.githubusercontent.com/sportsdataverse/cfbfastR-data/main/schedules/csv/cfb_schedules_2025.csv")
-
-
 ```
 
+# Combining the Data
 
-
-##Final Project: Trials, Errors and Lessons
-
-
+I used `bind_rows()` to combine all of the annual CSV files into one dataset. This made it easier to filter the data and look at Maryland games across all of the seasons.
 
 ```{r}
 games_all <- bind_rows(
@@ -130,65 +101,91 @@ games_all <- bind_rows(
 )
 ```
 
-# Filtering for UMD games only
+# Filtering for UMD Games Only
+
+The CSV files contain data for college football teams across the country, so I needed to filter the data to include only Maryland games.
 
 ```{r}
-maryland_games <- games_all |>
-  filter(home_team == "Maryland" | away_team == "Maryland")
+maryland_games <- games_all |> filter(home_team == "Maryland" | away_team == "Maryland")
 ```
 
+# UMD Game Data
 
-# UMD game data
+I used `mutate' to create new columns that identify Maryland's points, its opponent's points, whether Maryland played at home, and whether Maryland won the game. I used `ifelse` (I had to Google what code could be used to fix the problem) to make sure the correct scores were assigned to Maryland and its opponent, regardless of which team was listed as the home team. This allowed me to identify Maryland's game results consistently throughout the dataset.
 
 ```{r}
 maryland_games <- maryland_games |>
-mutate( maryland_points = ifelse(home_team == "Maryland", home_points, away_points),
-opponent_points = ifelse(home_team == "Maryland", away_points, home_points),
-maryland_home = home_team == "Maryland",
-maryland_win = maryland_points > opponent_points
+  mutate(maryland_points = ifelse(home_team == "Maryland", home_points, away_points),opponent_points = ifelse(home_team == "Maryland", away_points, home_points),maryland_home = home_team == "Maryland",maryland_win = maryland_points > opponent_points
   )
 ```
 
-# I used `mutate()` to create new columns that identify Maryland's points, its opponent's points, whether Maryland played at home, and whether Maryland won the game. I used `ifelse()`(i had to google what code could be used to fix the problem) to make sure the correct scores were assigned to Maryland and its opponent, regardless of which team was listed as the home team. This allowed me to identify Maryland's game results consistently throughout the dataset.
+# Previous Game Results
 
-# Previous game results 
+I wanted to compare attendance at Maryland home games with the outcome of the team's previous game. I first filtered the data to include regular-season games and arranged the games by season and date. I then used `lag` to identify the previous game's result and calculate how many days passed between games.
+
 ```{r}
 maryland_games <- maryland_games |>
   filter(season_type == "regular") |>
   arrange(season, start_date) |>
-  group_by(season) |>mutate(
-  previous_result = lag(maryland_win),
-  days_between_games = as.numeric(start_date - lag(start_date))
+  group_by(season) |>
+  mutate( previous_result = lag(maryland_win), days_between_games = as.numeric(start_date - lag(start_date))
   )
 ```
+
+Grouping by season makes sure that the previous game calculation does not carry over from one season to another.
+
+# Filtering for Maryland Home Games
+
+Since my research question focuses on attendance at Maryland home games, I filtered the data to include only home games with available attendance information and a previous game result.
+
 ```{r}
 attendance_analysis <- maryland_games |>
-  filter(maryland_home == TRUE,
-  !is.na(previous_result),
-  !is.na(attendance),
-  attendance > 0
+  filter(
+    maryland_home == TRUE,
+    !is.na(previous_result),
+    !is.na(attendance),
+    attendance > 0
   )
 ```
+
+I also removed neutral-site games because they were not played at Maryland's regular home stadium. For example, Maryland played Penn State in Baltimore in 2015. Including this game could affect the average attendance because the stadium was larger than Maryland's regular home stadium.
+
+```{r}
+attendance_analysis <- attendance_analysis |>
+  filter(!neutral_site)
+```
+
+Removing neutral-site games allows me to focus on attendance at Maryland's regular home games in College Park.
+
+# Descriptive Statistics: Attendance After Wins and Losses
+
+I used `count` to determine how many Maryland home games followed a win and how many followed a loss. This helped me see how many games were included in each group before comparing their attendance.
 
 ```{r}
 attendance_analysis |>
   count(previous_result)
 ```
 
-# I used `count()` to determine how many Maryland home games followed a win and how many followed a loss. This helped me see how many games were included in each group before comparing their attendance.
+I then calculated the average attendance and standard deviation for each group. I also included the median, minimum and maximum attendance to get a better idea of how attendance varied.
 
-# average attendance statistics
 ```{r}
 attendance_analysis |>
   group_by(previous_result) |>
   summarise(
+    number_of_games = n(),
     mean_attendance = mean(attendance),
-    sd_attendance = sd(attendance)
+    median_attendance = median(attendance),
+    sd_attendance = sd(attendance),
+    minimum_attendance = min(attendance),
+    maximum_attendance = max(attendance)
   )
 ```
-#I used `summarise()` to calculate the mean attendance and standard deviation for each group. The average attendance was slightly higher following a Maryland loss than following a win, which was the opposite of what I originally expected,but the difference between the two averages was relatively small. 
 
-# Attendance after wins and losses 
+In my initial analysis, average attendance was slightly higher following a Maryland loss than following a win. This was the opposite of what I originally expected, but the difference between the two averages was relatively small. I will use a t-test to determine whether the difference is statistically significant.
+
+# Attendance After Wins and Losses
+
+I created a bar chart comparing average attendance following wins and losses. This provides a visual representation of the difference between the two groups.
 
 ```{r}
 attendance_analysis |>
@@ -196,26 +193,152 @@ attendance_analysis |>
   summarise(mean_attendance = mean(attendance)) |>
   ggplot(aes(x = previous_result, y = mean_attendance)) +
   geom_col() +
-  labs(
-    title = "Average Maryland Football Attendance After Wins and Losses",
-    x = "Previous Game Result",
+  labs( title = "Average Maryland Football Attendance After Wins and Losses",
+    x = "Previous Game Result (FALSE = Loss, TRUE = Win)",
     y = "Average Attendance"
   )
 ```
-# The bar graph makes the difference in average attendance easier to compare. It shows that attendance was slightly higher after a loss than after a win. Again, this does not support my original hypothesis that attendance would be higher following a win.
 
-# Attendance and time between gamms scatterplot 
+The bar graph makes the difference in average attendance easier to compare. My initial analysis showed that attendance was slightly higher after a loss than after a win. This does not support my original hypothesis that attendance would be higher following a win.
+
+# T-Test: Attendance After Wins and Losses
+
+I used a two-sample t-test to determine whether there was a statistically significant difference in attendance at Maryland home games following wins compared with losses.
+
 ```{r}
-ggplot(attendance_analysis, aes(x = days_between_games, y = attendance)) +
-  geom_point() +
-  labs(title = "Maryland Football Attendance and Time Between Games",
-    x = "Days Between Games",
-    y = "Home Game Attendance"
+t.test(attendance ~ previous_result, data = attendance_analysis)
+```
+
+The t-test compares the average attendance between the two groups. R uses Welch's t-test by default, which works with groups that have different sample sizes and does not require equal variances.
+
+The two-sample t-test compared average attendance at Maryland home games following a win and following a loss. The average attendance following a loss was about 38,741, compared with about 38,584 following a win. This was a difference of only about 157 people. The p-value was 0.93, which is much higher than 0.05. This means there is not enough statistical evidence to show that attendance changes depending on the outcome of Maryland's previous game. The results do not support my first hypothesis that attendance would be higher after a win.
+
+# Linear Regression: Previous Game Result and Opponent
+
+Another factor that could influence attendance is the team Maryland is playing. Some opponents may attract more fans regardless of whether Maryland won or lost its previous game.
+
+I decided to look specifically at games against Ohio State, Penn State and Michigan because these teams may attract larger crowds.
+
+I used `mutate` to create a new variable called `big_opponent` that identifies whether Maryland was playing one of these three teams. I then used linear regression to examine the relationship between the previous game result and attendance while accounting for the opponent.
+
+```{r}
+attendance_analysis <- attendance_analysis |>
+  mutate(
+    big_opponent = ifelse(
+      away_team == "Ohio State" |
+      away_team == "Penn State" |
+      away_team == "Michigan",
+      TRUE,
+      FALSE
+    )
+  )
+
+model <- lm(
+  attendance ~ previous_result + big_opponent,
+  data = attendance_analysis
+)
+
+summary(model)
+```
+
+The regression results help show whether the previous game result is related to attendance after accounting for the opponent. The coefficient for `previous_resultTRUE` estimates the difference in attendance between games following a win and games following a loss. The coefficient for `big_opponentTRUE` estimates the difference in attendance between games against Ohio State, Penn State and Michigan and games against other opponents.
+
+I will also look at the p-values to see whether these relationships are statistically significant. The R-squared value shows how much of the variation in attendance is explained by the model.
+
+# Second Hypothesis: Attendance Following Bye Weeks
+
+I originally planned to examine whether the number of days between Maryland games was related to attendance. However, most of the games were approximately a week apart, which is why my original scatterplot did not show an obvious relationship.
+
+Instead, I decided to focus on bye weeks. My professor suggested using 13 days as the cutoff to identify games following a bye week because the game dates include kickoff times, so a two-week gap does not always equal exactly 14 days.
+
+I created a new variable called `bye_week` to identify games following a bye week.
+
+```{r}
+bye <- attendance_analysis |>
+  mutate(
+    bye_week = days_between_games >= 13
   )
 ```
-# I also created a scatterplot to examine whether the number of days between Maryland games was related to attendance. Most of the games were approximately a week apart. The graph does not show an obvious relationship between the time between games and attendance.
 
-#Analysis: 
-#Contains and time period- 
-The data I loaded contains data for college football games each year from 2011-2025, but it is all college football and not just UMD football. I looked specifically into the game data from 2011, and the information found in the csv files I loaded is useful, but again, covers all of college football and not just UMD football, so it would be most useful if I could filter out the Maryland data so it can be analyzed to answer my research question.  The second webiste I mentioned (https://api.collegefootballdata.com/api/docs/) has the capability to show Maryland specific data, which would be crucial for carrying out this project, but I don't really understand how to use thw API format listed on the site. My biggest question is how to use the data from that site since it would be exactly the type of data needed to answer my research question. The site has instructions on how to load specific data from schools, but I still don't really understand how to use it. 
+Games with at least 13 days between them were classified as following a bye week, while games with fewer than 13 days between them were classified as following a regular week of play.
 
+# Descriptive Statistics: Attendance Following Bye Weeks
+
+I calculated the average attendance for games following a bye week and games following a regular week. I also included the number of games in each group and the standard deviation.
+
+```{r}
+bye |>
+  group_by(bye_week) |>
+  summarise(
+    number_of_games = n(),
+    mean_attendance = mean(attendance),
+    median_attendance = median(attendance),
+    sd_attendance = sd(attendance)
+  )
+```
+
+The results allow me to compare attendance following bye weeks and regular weeks. The number of games in each group is also important because there are fewer home games following bye weeks, which makes it harder to draw conclusions from that group.
+
+# Attendance Following Bye Weeks
+
+I created another bar chart to compare average attendance following bye weeks and regular weeks.
+
+```{r}
+bye |>
+  group_by(bye_week) |>
+  summarise(mean_attendance = mean(attendance)) |>
+  ggplot(aes(x = bye_week, y = mean_attendance)) +
+  geom_col() +
+  labs(title = "Maryland Football Attendance Following Bye Weeks",
+    x = "Previous Game Schedule (FALSE = Regular Week, TRUE = Bye Week)",
+    y = "Average Attendance"
+  )
+```
+
+The bar chart makes it easier to compare attendance following bye weeks and regular weeks. I will compare the results with the t-test to see whether the difference is statistically significant.
+
+# T-Test: Attendance Following Bye Weeks
+
+I used another two-sample t-test to determine whether there was a statistically significant difference in attendance between Maryland home games following bye weeks and regular weeks.
+
+```{r}
+t.test(attendance ~ bye_week, data = bye)
+```
+
+The t-test compares the average attendance between the two groups. I will look at the p-value to determine whether there is enough evidence of a difference in attendance following bye weeks.
+
+There are only nine home games following bye weeks in my initial analysis, so this is a relatively small sample size. Even if the results show a difference, the small sample size makes it more difficult to use as evidence of a trend.
+
+# Final Story Pitch
+
+## Main Findings
+
+My analysis examines whether attendance at Maryland football home games varies depending on the outcome of the team's previous game. In my initial analysis, average attendance was slightly higher following losses than wins. Games following losses averaged 39,516 fans, compared with 38,584 following wins.
+
+This was the opposite of my original hypothesis. However, the difference was relatively small, so I used a t-test to determine whether it was statistically significant.
+
+I also looked at whether the opponent Maryland was playing could have an impact on attendance. I specifically examined games against Ohio State, Penn State and Michigan to see whether these matchups attracted larger crowds regardless of Maryland's previous game result.
+
+Finally, I examined whether attendance differed following bye weeks. This allowed me to look at whether having additional time between games was associated with higher attendance.
+
+## Potential Problems and Limitations
+
+There are several factors that could influence attendance beyond the outcome of Maryland's previous game. Opponent popularity, weather, kickoff times, game importance and special events could all affect how many fans attend.
+
+The dataset also covers multiple seasons, from 2011 through 2025. Attendance patterns may have changed over that period, and the 2020 season was particularly unusual because of the COVID-19 pandemic.
+
+Another limitation is that the analysis only examines regular-season home games and excludes neutral-site games.
+
+The bye-week analysis also has a relatively small sample size, with only nine qualifying home games in my initial analysis. This makes it difficult to draw firm conclusions about whether bye weeks influence attendance.
+
+Finally, this analysis looks at relationships between attendance and other variables, but it cannot establish that a previous game result or bye week directly causes attendance to increase or decrease.
+
+## Reporting Plan
+
+To develop this analysis into a news story, I would interview Maryland football fans about whether the team's recent performance influences their decision to attend games. I would also contact the University of Maryland athletic department to ask about attendance trends and the factors that influence ticket sales.
+
+I would look into whether games against more popular opponents consistently attract larger crowds and whether scheduling decisions, including bye weeks, affect attendance.
+
+I would also interview a sports researcher who could provide additional context about the relationship between team performance, scheduling and fan attendance.
+
+The goal would be to determine whether Maryland's previous game result is actually an important factor in attendance or whether other circumstances, such as opponent popularity and scheduling, have a greater influence on whether fans attend Maryland football games.
