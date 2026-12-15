@@ -9,6 +9,7 @@ date: "2026-12-14"
 knitr::opts_chunk$set(echo = TRUE)
 ```
 
+## This file is my final submission, which i seperated from the work from previous assignments to make it less overcrowded and confusing.
 # Research Question
 
 Does Maryland football attendance at regular-season home games vary depending on the outcome of the team's previous game?
