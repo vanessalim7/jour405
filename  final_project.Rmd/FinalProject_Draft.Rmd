@@ -8,7 +8,7 @@ Name: "Vanessa Lim"
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE)
 ```
-
+## This file contains all work from past assignments regarding the final project. I chose to separate the work from the final submission because it was becoming too overcrowded and confusing, but the work done in this file is everything done leading up to the final submission. 
 
 
 #Potential Analyses
